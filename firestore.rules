@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Helper Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'yui300910@gmail.com';
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptBool(data, field) {
+      return !(field in data) || (data[field] is bool);
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidSchoolSettings(data) {
+      return data.keys().hasAll(['name', 'chinese', 'location', 'founded', 'description'])
+        && data.keys().hasOnly([
+          'name', 'chinese', 'location', 'founded', 'kicker', 'heroTitle', 'description',
+          'cover', 'showcaseImage', 'showcaseTitle', 'showcaseDesc',
+          'campusBanner', 'campusAddress', 'campusArea', 'campusItems',
+          'historyIntro', 'historyIntro2', 'historyNote', 'historyTimeline',
+          'rulesNotice', 'rulesRoles', 'rulesGuidelines', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.chinese is string && data.chinese.size() <= 120
+        && data.location is string && data.location.size() <= 200
+        && data.founded is string && data.founded.size() <= 20
+        && data.description is string && data.description.size() <= 1500
+        && isOptString(data, 'kicker', 160)
+        && isOptString(data, 'heroTitle', 200)
+        && isOptString(data, 'cover', 200000)
+        && isOptString(data, 'showcaseImage', 200000)
+        && isOptString(data, 'showcaseTitle', 160)
+        && isOptString(data, 'showcaseDesc', 500)
+        && isOptString(data, 'campusBanner', 200000)
+        && isOptString(data, 'campusAddress', 240)
+        && isOptString(data, 'campusArea', 80)
+        && (!('campusItems' in data) || (data.campusItems is list && data.campusItems.size() <= 24))
+        && isOptString(data, 'historyIntro', 2500)
+        && isOptString(data, 'historyIntro2', 2500)
+        && isOptString(data, 'historyNote', 600)
+        && (!('historyTimeline' in data) || (data.historyTimeline is list && data.historyTimeline.size() <= 40))
+        && isOptString(data, 'rulesNotice', 1500)
+        && (!('rulesRoles' in data) || (data.rulesRoles is list && data.rulesRoles.size() <= 20))
+        && (!('rulesGuidelines' in data) || (data.rulesGuidelines is list && data.rulesGuidelines.size() <= 20))
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'isAdmin'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'isAdmin', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() <= 120
+        && isOptString(data, 'photoURL', 1000)
+        && data.isAdmin is bool
+        && (data.isAdmin == (isAdmin()))
+        && isOptString(data, 'createdAt', 60)
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidClass(data) {
+      return data.keys().hasAll(['name', 'grade', 'section', 'level', 'room', 'capacity'])
+        && data.keys().hasOnly(['name', 'grade', 'section', 'level', 'room', 'capacity', 'teacherId', 'note', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.grade in ['高一', '高二', '高三']
+        && data.section is number && data.section >= 1 && data.section <= 20
+        && data.level is string && data.level.size() <= 40
+        && data.room is string && data.room.size() <= 40
+        && data.capacity is number && data.capacity >= 1 && data.capacity <= 20
+        && isOptString(data, 'teacherId', 128)
+        && isOptString(data, 'note', 500)
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidSeat(data, classId) {
+      return data.keys().hasAll(['classId', 'seatNumber', 'profileId', 'ownerUid', 'occupantName'])
+        && data.keys().hasOnly([
+          'classId', 'seatNumber', 'profileId', 'ownerUid',
+          'occupantName', 'occupantChinese', 'occupantCode', 'occupantAvatar', 'updatedAt'
+        ])
+        && data.classId is string && data.classId == classId && data.classId.size() <= 40
+        && data.seatNumber is number && data.seatNumber >= 1 && data.seatNumber <= 20
+        && data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 128
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.occupantName is string && data.occupantName.size() >= 1 && data.occupantName.size() <= 120
+        && isOptString(data, 'occupantChinese', 120)
+        && isOptString(data, 'occupantCode', 60)
+        && isOptString(data, 'occupantAvatar', 200000)
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['ownerUid', 'category', 'roleTitle', 'name', 'status', 'balance', 'points'])
+        && data.keys().hasOnly([
+          'ownerUid', 'ownerLabel', 'category', 'roleTitle', 'name', 'chinese', 'nickname', 'code',
+          'gender', 'age', 'birthday', 'height', 'weight', 'bloodType', 'zodiac',
+          'origin', 'family', 'appearance', 'personality', 'hobbies', 'weakness',
+          'academic', 'department', 'office', 'club', 'status', 'approvalStatus',
+          'classId', 'homeroomClassId', 'seatNumber',
+          'balance', 'points', 'missionsCompleted',
+          'bio', 'relations', 'goal', 'quote', 'tags',
+          'avatar', 'cover', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && isOptString(data, 'ownerLabel', 80)
+        && data.category in ['student', 'staff', 'leadership']
+        && data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isOptString(data, 'chinese', 120)
+        && isOptString(data, 'nickname', 120)
+        && isOptString(data, 'code', 60)
+        && isOptString(data, 'gender', 40)
+        && isOptNumber(data, 'age', 0, 120)
+        && isOptString(data, 'birthday', 60)
+        && isOptString(data, 'height', 40)
+        && isOptString(data, 'weight', 40)
+        && isOptString(data, 'bloodType', 20)
+        && isOptString(data, 'zodiac', 40)
+        && isOptString(data, 'origin', 160)
+        && isOptString(data, 'family', 300)
+        && isOptString(data, 'appearance', 1000)
+        && isOptString(data, 'personality', 1000)
+        && isOptString(data, 'hobbies', 600)
+        && isOptString(data, 'weakness', 600)
+        && isOptString(data, 'academic', 120)
+        && isOptString(data, 'department', 100)
+        && isOptString(data, 'office', 120)
+        && isOptString(data, 'club', 160)
+        && data.status is string && data.status.size() >= 1 && data.status.size() <= 60
+        && (!('approvalStatus' in data) || data.approvalStatus in ['Đã lưu trữ', 'Chờ duyệt', 'Đang hoạt động', 'Lưu trữ nội bộ'])
+        && isOptString(data, 'classId', 40)
+        && isOptString(data, 'homeroomClassId', 40)
+        && isOptNumber(data, 'seatNumber', 0, 20)
+        && data.balance is number && data.balance >= 0 && data.balance <= 999999999
+        && data.points is number && data.points >= 0 && data.points <= 99999999
+        && isOptNumber(data, 'missionsCompleted', 0, 100000)
+        && isOptString(data, 'bio', 5000)
+        && isOptString(data, 'relations', 2000)
+        && isOptString(data, 'goal', 1000)
+        && isOptString(data, 'quote', 400)
+        && isOptString(data, 'tags', 300)
+        && isOptString(data, 'avatar', 200000)
+        && isOptString(data, 'cover', 200000)
+        && isOptString(data, 'createdAt', 60)
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidPost(data) {
+      return data.keys().hasAll(['title', 'body', 'type', 'authorName', 'authorUid'])
+        && data.keys().hasOnly(['title', 'body', 'type', 'authorName', 'authorUid', 'image', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 6000
+        && data.type is string && data.type.size() <= 60
+        && data.authorName is string && data.authorName.size() <= 120
+        && data.authorUid is string && data.authorUid.size() <= 128
+        && isOptString(data, 'image', 200000)
+        && isOptString(data, 'createdAt', 60);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['profileId', 'profileName', 'ownerUid', 'txType', 'delta', 'newBalance', 'reason', 'actorUid'])
+        && data.keys().hasOnly([
+          'profileId', 'profileName', 'ownerUid', 'txType', 'delta',
+          'newBalance', 'reason', 'actorUid', 'actorLabel', 'createdAt'
+        ])
+        && data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 128
+        && data.profileName is string && data.profileName.size() <= 120
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.txType in ['add', 'subtract', 'set', 'mission_reward']
+        && data.delta is number && data.delta >= -999999999 && data.delta <= 999999999
+        && data.newBalance is number && data.newBalance >= 0 && data.newBalance <= 999999999
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 400
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && isOptString(data, 'actorLabel', 120)
+        && isOptString(data, 'createdAt', 60);
+    }
+
+    function isValidMission(data) {
+      return data.keys().hasAll(['title', 'description', 'category', 'rewardNdt', 'rewardPoints', 'status', 'createdBy'])
+        && data.keys().hasOnly([
+          'title', 'description', 'category', 'rewardNdt', 'rewardPoints',
+          'deadline', 'status', 'repeatable', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
+        && data.category is string && data.category.size() <= 60
+        && data.rewardNdt is number && data.rewardNdt >= 0 && data.rewardNdt <= 10000000
+        && data.rewardPoints is number && data.rewardPoints >= 0 && data.rewardPoints <= 100000
+        && isOptString(data, 'deadline', 60)
+        && data.status in ['Đang mở', 'Đã đóng']
+        && isOptBool(data, 'repeatable')
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && isOptString(data, 'createdAt', 60)
+        && isOptString(data, 'updatedAt', 60);
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll(['missionId', 'missionTitle', 'profileId', 'profileName', 'ownerUid', 'rewardNdt', 'rewardPoints'])
+        && data.keys().hasOnly([
+          'missionId', 'missionTitle', 'profileId', 'profileName', 'ownerUid',
+          'note', 'rewardNdt', 'rewardPoints', 'createdAt'
+        ])
+        && data.missionId is string && data.missionId.size() >= 1 && data.missionId.size() <= 128
+        && data.missionTitle is string && data.missionTitle.size() <= 200
+        && data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 128
+        && data.profileName is string && data.profileName.size() <= 120
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && isOptString(data, 'note', 1000)
+        && data.rewardNdt is number && data.rewardNdt >= 0 && data.rewardNdt <= 10000000
+        && data.rewardPoints is number && data.rewardPoints >= 0 && data.rewardPoints <= 100000
+        && isOptString(data, 'createdAt', 60);
+    }
+
+    // ---- Connectivity Test ----
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    // ---- School Settings (public read, admin-only write) ----
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidSchoolSettings(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // ---- Users (strict PII isolation) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && request.auth.uid == userId
+        && isValidUserAccount(incoming(), userId);
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserAccount(incoming(), userId)
+        && (isAdmin() || (
+          request.auth.uid == userId
+          && incoming().uid == existing().uid
+          && incoming().isAdmin == existing().isAdmin
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt'])
+        ));
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---- Classes (18 classes, 20 seats each) ----
+    match /classes/{classId} {
+      allow get: if isValidId(classId);
+      allow list: if true;
+      allow create, update: if isValidId(classId) && isAdmin() && isValidClass(incoming());
+      allow delete: if isValidId(classId) && isAdmin();
+
+      // ---- Seat Occupancy (seat-1..seat-20) ----
+      match /seats/{seatId} {
+        allow get: if isValidId(classId) && isValidId(seatId);
+        allow list: if isValidId(classId);
+        allow create: if isValidId(classId) && isValidId(seatId)
+          && isVerified()
+          && isValidSeat(incoming(), classId)
+          && (isAdmin() || incoming().ownerUid == request.auth.uid);
+        allow update: if isValidId(classId) && isValidId(seatId)
+          && isVerified()
+          && isValidSeat(incoming(), classId)
+          && (isAdmin() || (
+            existing().ownerUid == request.auth.uid
+            && incoming().ownerUid == request.auth.uid
+          ));
+        allow delete: if isValidId(classId) && isValidId(seatId)
+          && isVerified()
+          && (isAdmin() || existing().ownerUid == request.auth.uid);
+      }
+    }
+
+    // ---- Character Profiles / Archives (unlimited per Gmail account, no email PII) ----
+    match /profiles/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if true;
+      allow create: if isValidId(profileId)
+        && isVerified()
+        && isValidProfile(incoming())
+        && (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(profileId)
+        && isVerified()
+        && isValidProfile(incoming())
+        && (isAdmin() || (
+          existing().ownerUid == request.auth.uid
+          && incoming().ownerUid == existing().ownerUid
+        ));
+      allow delete: if isValidId(profileId)
+        && isVerified()
+        && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    // ---- Campus Wall Posts ----
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create, update: if isValidId(postId) && isAdmin() && isValidPost(incoming());
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // ---- NDT Currency Transactions ----
+    match /transactions/{txId} {
+      allow get: if isValidId(txId);
+      allow list: if true;
+      allow create: if isValidId(txId)
+        && isVerified()
+        && isValidTransaction(incoming())
+        && (isAdmin() || (
+          incoming().ownerUid == request.auth.uid
+          && incoming().actorUid == request.auth.uid
+        ));
+      allow update: if isValidId(txId) && isAdmin() && isValidTransaction(incoming());
+      allow delete: if isValidId(txId) && isAdmin();
+    }
+
+    // ---- School Missions ----
+    match /missions/{missionId} {
+      allow get: if isValidId(missionId);
+      allow list: if true;
+      allow create, update: if isValidId(missionId) && isAdmin() && isValidMission(incoming());
+      allow delete: if isValidId(missionId) && isAdmin();
+    }
+
+    // ---- Mission Submissions ----
+    match /missionSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId);
+      allow list: if true;
+      allow create: if isValidId(submissionId)
+        && isVerified()
+        && isValidSubmission(incoming())
+        && (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isValidId(submissionId) && isAdmin() && isValidSubmission(incoming());
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+  }
+}

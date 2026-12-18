@@ -1,0 +1,6 @@
+{
+  "name": "Minh Đức tư lập · 明德私立中学",
+  "description": "Cổng thông tin, lưu trữ hồ sơ đa nhân vật, sơ đồ chỗ ngồi 20 chỗ/lớp, tiền tệ NDT, nhiệm vụ và bảng xếp hạng cho trường trung học tư thục hư cấu Minh Đức tại Thượng Hải.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

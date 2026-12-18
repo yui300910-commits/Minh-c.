@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Public school configuration, hero branding, editable campus facilities, history timeline, and roleplay rules managed exclusively by the admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "chinese": { "type": "string", "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 200 },
+        "founded": { "type": "string", "maxLength": 20 },
+        "kicker": { "type": "string", "maxLength": 160 },
+        "heroTitle": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "cover": { "type": "string", "maxLength": 120000 },
+        "showcaseImage": { "type": "string", "maxLength": 120000 },
+        "showcaseTitle": { "type": "string", "maxLength": 160 },
+        "showcaseDesc": { "type": "string", "maxLength": 500 },
+        "campusBanner": { "type": "string", "maxLength": 120000 },
+        "campusAddress": { "type": "string", "maxLength": 240 },
+        "campusArea": { "type": "string", "maxLength": 80 },
+        "campusItems": { "type": "array" },
+        "historyIntro": { "type": "string", "maxLength": 2500 },
+        "historyIntro2": { "type": "string", "maxLength": 2500 },
+        "historyNote": { "type": "string", "maxLength": 600 },
+        "historyTimeline": { "type": "array" },
+        "rulesNotice": { "type": "string", "maxLength": 1500 },
+        "rulesRoles": { "type": "array" },
+        "rulesGuidelines": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "chinese", "location", "founded", "description"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private user account record isolating PII such as email from public directories.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "isAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "isAdmin"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Class metadata for each of the 18 classes across 3 grades, capped at 20 seats per class.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 60 },
+        "grade": { "type": "string", "enum": ["高一", "高二", "高三"] },
+        "section": { "type": "number" },
+        "level": { "type": "string", "maxLength": 40 },
+        "room": { "type": "string", "maxLength": 40 },
+        "capacity": { "type": "number" },
+        "teacherId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "grade", "section", "level", "room", "capacity"]
+    },
+    "ClassSeat": {
+      "title": "ClassSeat",
+      "description": "Seating occupancy slot (1 to 20) inside a specific class.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string", "maxLength": 40 },
+        "seatNumber": { "type": "number" },
+        "profileId": { "type": "string", "maxLength": 128 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "occupantName": { "type": "string", "maxLength": 120 },
+        "occupantChinese": { "type": "string", "maxLength": 120 },
+        "occupantCode": { "type": "string", "maxLength": 60 },
+        "occupantAvatar": { "type": "string", "maxLength": 120000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classId", "seatNumber", "profileId", "ownerUid", "occupantName"]
+    },
+    "CharacterProfile": {
+      "title": "CharacterProfile",
+      "description": "Unified public character archive record for students, teachers, principal, vice principal, secretary, and staff. Unlimited characters per Google account; contains no raw email PII.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "ownerLabel": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["student", "staff", "leadership"] },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 120 },
+        "chinese": { "type": "string", "maxLength": 120 },
+        "nickname": { "type": "string", "maxLength": 120 },
+        "code": { "type": "string", "maxLength": 60 },
+        "gender": { "type": "string", "maxLength": 40 },
+        "age": { "type": "number" },
+        "birthday": { "type": "string", "maxLength": 60 },
+        "height": { "type": "string", "maxLength": 40 },
+        "weight": { "type": "string", "maxLength": 40 },
+        "bloodType": { "type": "string", "maxLength": 20 },
+        "zodiac": { "type": "string", "maxLength": 40 },
+        "origin": { "type": "string", "maxLength": 160 },
+        "family": { "type": "string", "maxLength": 300 },
+        "appearance": { "type": "string", "maxLength": 1000 },
+        "personality": { "type": "string", "maxLength": 1000 },
+        "hobbies": { "type": "string", "maxLength": 600 },
+        "weakness": { "type": "string", "maxLength": 600 },
+        "academic": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 100 },
+        "office": { "type": "string", "maxLength": 120 },
+        "club": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 60 },
+        "approvalStatus": { "type": "string", "enum": ["Đã lưu trữ", "Chờ duyệt", "Đang hoạt động", "Lưu trữ nội bộ"] },
+        "classId": { "type": "string", "maxLength": 40 },
+        "homeroomClassId": { "type": "string", "maxLength": 40 },
+        "seatNumber": { "type": "number" },
+        "balance": { "type": "number" },
+        "points": { "type": "number" },
+        "missionsCompleted": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 5000 },
+        "relations": { "type": "string", "maxLength": 2000 },
+        "goal": { "type": "string", "maxLength": 1000 },
+        "quote": { "type": "string", "maxLength": 400 },
+        "tags": { "type": "string", "maxLength": 300 },
+        "avatar": { "type": "string", "maxLength": 120000 },
+        "cover": { "type": "string", "maxLength": 120000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "category", "roleTitle", "name", "status", "balance", "points"]
+    },
+    "WallPost": {
+      "title": "WallPost",
+      "description": "Campus board announcement, event, confession, or roleplay story post.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 6000 },
+        "type": { "type": "string", "maxLength": 60 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "image": { "type": "string", "maxLength": 120000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "type", "authorName", "authorUid"]
+    },
+    "CurrencyTransaction": {
+      "title": "CurrencyTransaction",
+      "description": "NDT wallet transaction log supporting self-service updates by character owners and admin adjustments.",
+      "type": "object",
+      "properties": {
+        "profileId": { "type": "string", "maxLength": 128 },
+        "profileName": { "type": "string", "maxLength": 120 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "txType": { "type": "string", "enum": ["add", "subtract", "set", "mission_reward"] },
+        "delta": { "type": "number" },
+        "newBalance": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorLabel": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["profileId", "profileName", "ownerUid", "txType", "delta", "newBalance", "reason", "actorUid"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "Campus mission or roleplay activity granting NDT and activity points.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "rewardNdt": { "type": "number" },
+        "rewardPoints": { "type": "number" },
+        "deadline": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Đang mở", "Đã đóng"] },
+        "repeatable": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "rewardNdt", "rewardPoints", "status", "createdBy"]
+    },
+    "MissionSubmission": {
+      "title": "MissionSubmission",
+      "description": "Record of a character completing a campus mission.",
+      "type": "object",
+      "properties": {
+        "missionId": { "type": "string", "maxLength": 128 },
+        "missionTitle": { "type": "string", "maxLength": 200 },
+        "profileId": { "type": "string", "maxLength": 128 },
+        "profileName": { "type": "string", "maxLength": 120 },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "rewardNdt": { "type": "number" },
+        "rewardPoints": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["missionId", "missionTitle", "profileId", "profileName", "ownerUid", "rewardNdt", "rewardPoints"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "Singleton school profile and editable website settings (settingId = 'school')."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account documents isolating email PII."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "18 school classes (3 grades x 6 sections), each capped at 20 seats."
+    },
+    "/classes/{classId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/ClassSeat" },
+      "description": "Seat reservation slots seat-1 through seat-20 for each class."
+    },
+    "/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/CharacterProfile" },
+      "description": "Unified character archives, student directory, teachers, principal, vice principal, secretary, and staff."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/WallPost" },
+      "description": "Campus wall posts and announcements."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CurrencyTransaction" },
+      "description": "NDT currency self-update and mission reward ledger."
+    },
+    "/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/Mission" },
+      "description": "Active school missions and roleplay quests."
+    },
+    "/missionSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/MissionSubmission" },
+      "description": "Log of mission completions used for activity leaderboard verification."
+    }
+  }
+}
